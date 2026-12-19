@@ -1,3 +1,7 @@
+<script setup>
+usePageMeta('Over het project', 'Waarom tellen we traptreden? Lees hoe Mijn tic & ik is ontstaan en hoe we omgaan met je inzending en privacy.')
+</script>
+
 <template>
   <section class="list prose">
     <h1>Mijn tic &amp; ik</h1>

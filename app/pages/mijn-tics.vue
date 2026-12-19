@@ -1,4 +1,5 @@
 <script setup>
+useSeoMeta({ robots: 'noindex, nofollow' })
 const { entries, mine } = useTics()
 </script>
 

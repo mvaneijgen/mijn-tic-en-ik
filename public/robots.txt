@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mijn-tic-en-ik.mvaneijgen.nl/sitemap.xml

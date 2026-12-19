@@ -1,3 +1,7 @@
+<script setup>
+usePageMeta('Contact', 'Wil je een tic laten verwijderen of heb je een vraag over Mijn tic & ik? Lees hoe je contact opneemt met de maker.')
+</script>
+
 <template>
   <section class="list prose">
     <h1>Contact</h1>

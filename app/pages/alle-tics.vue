@@ -1,4 +1,5 @@
 <script setup>
+usePageMeta('Alle tics', 'Blader door alle gedeelde tics en rituelen. Zoek op een woord of kijk welke gewoontes de meeste mensen herkennen.')
 const { entries, status } = useTics()
 const search = ref('')
 const sort = ref('new')
