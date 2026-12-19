@@ -43,27 +43,20 @@ GitHub Pages blijft op master, map docs, staan als terugvaloptie. De map bevat a
 
 ## Inzendingen beoordelen
 
-Open de D1-console in het Cloudflare-dashboard. Lees alleen daar de wachtrij. Controleer op herkenbare details van de schrijver en anderen, ook in verhalen zonder naam. Verwijder ongepaste of herleidbare tekst. Behandel de wachtrij regelmatig en bewaar afgewezen inzendingen niet.
+Ga naar [Beheer](https://mijn-tic-en-ik.mvaneijgen.nl/beheer). Vul het e-mailadres van de beheerder in. Gebruik de achtcijferige code binnen tien minuten in dezelfde browser. Na vijf verkeerde pogingen vervalt de code. De sessie duurt maximaal acht uur. Log uit als je klaar bent.
 
-```sql
-SELECT id, title FROM tics WHERE published = 0 ORDER BY id;
-```
+Controleer de tekst op herkenbare details van de schrijver en anderen. Kies **Goedkeuren** en **Ja, publiceren** om de tic zichtbaar te maken bij de volgende paginalading. Met **Afwijzen** en **Ja, verwijderen** verwijder je de inzending definitief uit de wachtrij. De knoppen werken alleen voor nog niet beoordeelde inzendingen. Gebruik voor een verwijderverzoek over een al gepubliceerde tic de D1-console en controleer eerst het nummer en de tekst.
 
-Vervang 123 door het gecontroleerde nummer en voer alleen de gewenste opdracht uit.
+## Meldingen en toegang
 
-```sql
--- Goedkeuren
-UPDATE tics SET published = 1 WHERE id = 123 AND published = 0;
-
--- Verwijderen
-DELETE FROM tics WHERE id = 123;
-```
-
-Na goedkeuring verschijnt de tic bij de volgende paginalading. De publieke API heeft geen beheerfunctie. Voor lokale controle kun je dezelfde SQL gebruiken via `npx wrangler d1 execute DB --local --command "SELECT id, title FROM tics WHERE published = 0"`.
+- De Worker gebruikt Cloudflare Email Service met afzender `beheer@tic-post.mvaneijgen.nl`. Alleen het geverifieerde adres in het Worker-secret `MODERATOR_EMAIL` ontvangt codes en meldingen. Zet dit adres nooit in de publieke frontend of Git. Om het te wijzigen verifieer je het nieuwe adres in Cloudflare, werk je het secret bij via `npx wrangler secret put MODERATOR_EMAIL` en trek je bestaande sessies en codes in via de D1-console.
+- Elke nieuwe, unieke inzending krijgt een melding zonder inzendingstekst. De e-mail bevat een link naar het beheer. Als de maildienst de melding niet aanneemt, probeert de Worker het iedere tien minuten opnieuw zolang de tic op beoordeling wacht. Bij een storing kan een melding meer dan één keer aankomen. Controleer bij twijfel de wachtrij zelf.
+- Bekijk de [mailtarieven](https://developers.cloudflare.com/email-service/platform/pricing/). Mail naar een geverifieerd bestemmingsadres is gratis. Deze site gebruikt geen Zero Trust-abonnement.
+- Lokaal kun je `MODERATOR_EMAIL=test@example.org` in .dev.vars zetten. Wrangler simuleert verzending. In de terminal staat het pad naar de lokale testmail. De browsertests gebruiken een eigen testadres en een aparte database.
 
 ## Privacy en grenzen
 
-- Alleen tekst, volgnummer, publicatiestatus en aantal herkenningen staan in D1. De site maakt geen accounts, plaatst geen trackingcookies en houdt geen bezoekersprofielen bij. De zoekopdracht en het lijstje Mijn tics blijven in het geheugen van de pagina.
+- Voor een tic bewaart D1 alleen tekst, volgnummer, publicatiestatus en aantal herkenningen. De meldingswachtrij bevat een nummer en een tijd voor de volgende poging. Het beheer gebruikt tijdelijke beveiligde cookies en bewaart alleen hashes van sessies en inlogcodes, het aantal resterende pogingen en de verloopmomenten. De site maakt geen accounts, plaatst geen trackingcookies en houdt geen bezoekersprofielen bij. De zoekopdracht en het lijstje Mijn tics blijven in het geheugen van de pagina.
 - De API weigert veelvoorkomende contactgegevens en links. Vrije tekst kan alsnog iemand herkenbaar maken. Daarom blijft elke nieuwe inzending afgeschermd tot handmatige controle.
 - Cloudflare verwerkt technische verbindingsgegevens, waaronder IP-adressen. Workers-observability staat uit. Controleer voor publicatie ook de accountinstellingen voor logboeken, analysetools, beveiliging en bewaartermijnen. De app kan volledige anonimiteit van netwerkverkeer niet garanderen.
 - De limieten gelden per Cloudflare-locatie voor alle bezoekers samen. De teller meet klikken, geen unieke mensen. Na herladen kan iemand opnieuw reageren. Dit voorkomt dat de site bezoekers moet identificeren.

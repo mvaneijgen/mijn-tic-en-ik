@@ -1,3 +1,6 @@
+import { notify, maintain } from './email.js'
+import { moderate } from './moderation.js'
+
 const headers = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
@@ -11,7 +14,7 @@ function error(message, status) {
   return json({ message }, status)
 }
 
-async function submit(request, env) {
+async function submit(request, env, ctx) {
   const size = Number(request.headers.get('content-length'))
   if (!size || size > 4096) return error('Houd je tic kort.', 413)
   const data = await request.json().catch(() => null)
@@ -29,13 +32,17 @@ async function submit(request, env) {
   if (!(await env.SUBMISSIONS.limit({ key: 'all' })).success) {
     return error('Het is even druk. Probeer het over een minuut opnieuw.', 429)
   }
-  await env.DB.prepare('INSERT INTO tics (title) VALUES (?) ON CONFLICT(title) DO NOTHING')
-    .bind(title).run()
+  const inserted = await env.DB.prepare('INSERT INTO tics (title) VALUES (?) ON CONFLICT(title) DO NOTHING RETURNING id')
+    .bind(title).first()
+  if (inserted && env.MODERATOR_EMAIL) {
+    // The durable queue retries delivery if the mail service is unavailable.
+    ctx.waitUntil(notify(env, inserted.id).catch(() => {}))
+  }
   // Identical response for duplicates, including unpublished ones.
   return json({ received: true }, 202)
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const { hostname, pathname } = new URL(request.url)
   if (hostname === 'mvaneijgen.nl' && /^\/mijn-tic-en-ik(?:\/|$)/.test(pathname)) {
     if (!['GET', 'HEAD'].includes(request.method)) return error('Ongeldig verzoek.', 405)
@@ -50,6 +57,8 @@ async function handle(request, env) {
       },
     })
   }
+
+  if (pathname === '/api/beheer' || pathname.startsWith('/api/beheer/')) return moderate(request, env)
 
   const collection = pathname === '/api/tics'
   const reaction = pathname.match(/^\/api\/tics\/([1-9]\d{0,14})\/react$/)
@@ -67,7 +76,7 @@ async function handle(request, env) {
     || request.headers.get('sec-fetch-site') === 'cross-site') {
     return error('Ongeldig verzoek.', 403)
   }
-  if (collection) return submit(request, env)
+  if (collection) return submit(request, env, ctx)
 
   if (!(await env.REACTIONS.limit({ key: 'all' })).success) {
     return error('Probeer het over een minuut opnieuw.', 429)
@@ -79,9 +88,13 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async scheduled(_event, env) {
+    if (env.MODERATOR_EMAIL) await maintain(env)
+  },
+
+  async fetch(request, env, ctx) {
     try {
-      return await handle(request, env)
+      return await handle(request, env, ctx)
     }
     catch {
       return error('Dat lukte even niet. Probeer het straks opnieuw.', 503)

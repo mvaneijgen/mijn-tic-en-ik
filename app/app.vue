@@ -6,7 +6,9 @@ const menu = ref(false)
 const share = ref()
 const route = useRoute()
 watch(() => route.fullPath, () => { menu.value = false })
-onMounted(load)
+const admin = computed(() => route.name === 'beheer')
+onMounted(() => { if (!admin.value) load() })
+watch(admin, (active) => { if (!active) load() })
 function openForm() {
   menu.value = false
   share.value.open()
@@ -14,7 +16,8 @@ function openForm() {
 </script>
 
 <template>
-  <div class="shell" @keydown.esc="menu = false">
+  <NuxtPage v-if="admin" />
+  <div v-else class="shell" @keydown.esc="menu = false">
     <main>
       <div v-if="status === 'error' && !['over', 'contact'].includes(route.name)" class="stage">
         <div role="alert">

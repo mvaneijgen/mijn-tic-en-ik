@@ -7,6 +7,7 @@ import worker from '../worker/index.js'
 function setup() {
   const db = new DatabaseSync(':memory:')
   db.exec(readFileSync('migrations/0001_tics.sql', 'utf8'))
+  db.exec(readFileSync('migrations/0002_moderation.sql', 'utf8'))
   const allowed = { limit: () => ({ success: true }) }
   const env = {
     DB: {
@@ -14,6 +15,7 @@ function setup() {
         const stmt = db.prepare(sql)
         return {
           all: () => ({ results: stmt.all() }),
+          run: () => stmt.run(),
           bind: (...params) => ({
             run: () => stmt.run(...params),
             first: () => stmt.get(...params),
@@ -23,16 +25,27 @@ function setup() {
     },
     SUBMISSIONS: allowed,
     REACTIONS: allowed,
+    LOGIN_CODES: allowed,
   }
+  const tasks = []
   function call(body, path = '', headers = {}) {
     const options = body === undefined ? {} : {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(JSON.stringify(body))), ...headers },
       body: JSON.stringify(body),
     }
-    return worker.fetch(new Request('https://example.org/api/tics' + path, options), env)
+    return worker.fetch(new Request('https://example.org/api/tics' + path, options), env, { waitUntil: task => tasks.push(task) })
   }
-  return { db, call, env }
+  const messages = []
+  env.EMAIL = { send: async mail => messages.push(mail) }
+  function admin(path = '', data, cookie = '', origin = 'https://example.org') {
+    return worker.fetch(new Request('https://example.org/api/beheer' + path, {
+      method: data ? 'POST' : 'GET',
+      headers: { cookie, origin, 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+    }), env)
+  }
+  return { db, call, env, messages, tasks, admin }
 }
 
 test('moderation, deduplication and aggregate counts without author metadata', async () => {
@@ -79,4 +92,60 @@ test('old site redirects only its own public routes, without sending search term
   }
   assert.equal((await request('/mijn-tic-en-ik-extra')).status, 404)
   assert.equal((await request('/contact')).status, 404)
+})
+
+test('one generic email for a new tic, retry on failure, no duplicate or personal content', async () => {
+  const { db, env, call, messages, tasks } = setup()
+  env.MODERATOR_EMAIL = 'test@example.org'
+  const title = 'Ik tel altijd mijn boekenkasten.'
+  const deliver = env.EMAIL.send
+  env.EMAIL.send = async () => { throw new Error('offline') }
+  assert.equal((await call({ title })).status, 202)
+  await Promise.all(tasks)
+  assert.equal(db.prepare('SELECT count(*) FROM notification_queue').get()['count(*)'], 1)
+  env.EMAIL.send = deliver
+  db.exec('UPDATE notification_queue SET retry_after = 0')
+  await worker.scheduled(null, env)
+  await call({ title })
+  await Promise.all(tasks)
+  await worker.scheduled(null, env)
+  assert.equal(messages.length, 1)
+  assert.equal(messages[0].to, env.MODERATOR_EMAIL)
+  assert.match(messages[0].text, /\/beheer/)
+  assert.equal(JSON.stringify(messages[0]).includes(title), false)
+})
+
+test('login codes expire, are browser-bound, single-use and stop after five misses', async () => {
+  const { db, admin, messages, env } = setup()
+  env.MODERATOR_EMAIL = 'test@example.org'
+  assert.equal((await admin()).status, 401)
+  assert.equal((await admin('/1/afwijzen', {})).status, 401)
+  assert.equal((await admin('/code', { email: 'other@example.org' })).status, 202)
+  assert.equal(messages.length, 0)
+  async function issue() {
+    const res = await admin('/code', { email: env.MODERATOR_EMAIL })
+    const cookie = res.headers.get('set-cookie').split(';')[0]
+    const code = messages.at(-1).text.match(/\d{8}/)[0]
+    return { cookie, code }
+  }
+  const first = await issue()
+  assert.equal((await admin('/inloggen', { code: first.code })).status, 400)
+  const wrong = first.code === '00000000' ? '11111111' : '00000000'
+  for (let i = 0; i < 5; i++) await admin('/inloggen', { code: wrong }, first.cookie)
+  assert.equal((await admin('/inloggen', { code: first.code }, first.cookie)).status, 400)
+  const second = await issue()
+  db.exec('UPDATE moderator_codes SET expires = 0')
+  assert.equal((await admin('/inloggen', { code: second.code }, second.cookie)).status, 400)
+  const { cookie, code } = await issue()
+  const login = await admin('/inloggen', { code }, cookie)
+  assert.equal(login.status, 200)
+  assert.equal((await admin('/inloggen', { code }, cookie)).status, 400)
+  const session = login.headers.getSetCookie().find(item => item.startsWith('__Host-tic-beheer='))
+  assert.match(session, /Secure; HttpOnly; SameSite=Strict/)
+  const key = session.split(';')[0]
+  assert.equal((await admin('', undefined, key)).status, 200)
+  assert.equal((await admin('/1/afwijzen', {}, key, 'https://elsewhere.test')).status, 403)
+  assert.equal((await admin('/1/afwijzen', {}, key)).status, 409)
+  assert.equal((await admin('/uitloggen', {}, key)).status, 200)
+  assert.equal((await admin('', undefined, key)).status, 401)
 })

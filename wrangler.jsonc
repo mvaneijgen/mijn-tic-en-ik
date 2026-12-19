@@ -23,7 +23,12 @@
       "database_id": "49f2e359-fee3-4606-9d0f-ea4ac5b7e600"
     }
   ],
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["beheer@tic-post.mvaneijgen.nl"] }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "ratelimits": [
+    { "name": "LOGIN_CODES", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
     { "name": "SUBMISSIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "REACTIONS", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }
   ]
