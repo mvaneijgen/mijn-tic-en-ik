@@ -7,7 +7,6 @@ html {
   --offset: -100px;
   --space: 260px;
   --pad: 30px;
-  scrollbar-gutter: stable;
   &:has(dialog[open]) { overflow: hidden; }
 }
 body {
