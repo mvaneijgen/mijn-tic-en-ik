@@ -36,7 +36,21 @@ async function submit(request, env) {
 }
 
 async function handle(request, env) {
-  const { pathname } = new URL(request.url)
+  const { hostname, pathname } = new URL(request.url)
+  if (hostname === 'mvaneijgen.nl' && /^\/mijn-tic-en-ik(?:\/|$)/.test(pathname)) {
+    if (!['GET', 'HEAD'].includes(request.method)) return error('Ongeldig verzoek.', 405)
+    // Only carry known public routes across domains, never search terms or query parameters.
+    const path = pathname.slice('/mijn-tic-en-ik'.length).replace(/\/$/, '')
+    const target = /^\/(alle-tics|mijn-tics|over|contact|submit|tic\/\d+)$/.test(path) ? path : '/'
+    return new Response(null, {
+      status: 301,
+      headers: {
+        'Location': 'https://mijn-tic-en-ik.mvaneijgen.nl' + target,
+        'Referrer-Policy': 'no-referrer',
+      },
+    })
+  }
+
   const collection = pathname === '/api/tics'
   const reaction = pathname.match(/^\/api\/tics\/([1-9]\d{0,14})\/react$/)
   if (collection && request.method === 'GET') {

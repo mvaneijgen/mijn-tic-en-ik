@@ -7,18 +7,20 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   "routes": [
-    { "pattern": "mijn-tic-en-ik.mvaneijgen.nl", "custom_domain": true }
+    { "pattern": "mijn-tic-en-ik.mvaneijgen.nl", "custom_domain": true },
+    { "pattern": "mvaneijgen.nl/mijn-tic-en-ik", "zone_name": "mvaneijgen.nl" },
+    { "pattern": "mvaneijgen.nl/mijn-tic-en-ik/*", "zone_name": "mvaneijgen.nl" }
   ],
   "assets": {
     "directory": "./.output/public",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/mijn-tic-en-ik", "/mijn-tic-en-ik/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "mijn-tic-en-ik",
-      "database_id": "replace-with-d1-id"
+      "database_id": "49f2e359-fee3-4606-9d0f-ea4ac5b7e600"
     }
   ],
   "ratelimits": [

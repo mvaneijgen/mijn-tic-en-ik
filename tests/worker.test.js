@@ -65,3 +65,18 @@ test('rejects invalid submissions, contact details and cross-site writes', async
   env.SUBMISSIONS.limit = () => ({ success: false })
   assert.equal((await call(data)).status, 429)
 })
+
+test('old site redirects only its own public routes, without sending search terms', async () => {
+  const request = path => worker.fetch(new Request('https://mvaneijgen.nl' + path), {})
+  for (const [path, destination] of [
+    ['', '/'], ['/', '/'], ['/alle-tics/?zoek=privé', '/alle-tics'], ['/submit/', '/submit'],
+    ['/tic/29/', '/tic/29'], ['//example.org/', '/'], ['/index.html', '/'],
+  ]) {
+    const response = await request('/mijn-tic-en-ik' + path)
+    assert.equal(response.status, 301)
+    assert.equal(response.headers.get('Location'), 'https://mijn-tic-en-ik.mvaneijgen.nl' + destination)
+    assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer')
+  }
+  assert.equal((await request('/mijn-tic-en-ik-extra')).status, 404)
+  assert.equal((await request('/contact')).status, 404)
+})

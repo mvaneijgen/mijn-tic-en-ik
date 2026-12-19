@@ -24,25 +24,22 @@ npx wrangler deploy --dry-run
 
 De browsertests gebruiken een aparte lokale database op poort 8896. Voor een voorbeeld van de productieversie stop je de ontwikkelserver en start je na de build `npm run preview`.
 
-## Live zetten op mijn-tic-en-ik.mvaneijgen.nl
+## Publiceren
 
-GitHub Actions test alleen. Een push zet deze versie niet live op Cloudflare. De bestaande GitHub Pages-site blijft in docs staan tot de overstap.
+[Mijn tic & ik](https://mijn-tic-en-ik.mvaneijgen.nl/) draait op de Cloudflare Worker `mijn-tic-en-ik`. De binding `DB` in wrangler.jsonc verwijst naar de bestaande D1-database in de EU. Maak geen nieuwe database aan voor een update. GitHub Actions voert de tests uit. Een push publiceert geen nieuwe Worker.
 
-1. Controleer in Cloudflare of je in het account van **mvaneijgen.nl** zit, of de subdomeinnaam vrij is en of de [Workers](https://developers.cloudflare.com/workers/platform/pricing/) en [D1](https://developers.cloudflare.com/d1/platform/pricing/) binnen het gratis abonnement passen.
-2. Meld je lokaal aan en maak eenmalig de database aan. Gebruik een bestaande database als je deze stap al hebt uitgevoerd.
+1. Controleer met `npx wrangler whoami` of je bent aangemeld bij het account van mvaneijgen.nl. Meld je zo nodig aan met `npx wrangler login --use-keyring --scopes account:read user:read zone:read workers:write workers_scripts:write workers_routes:write d1:write`.
+2. Voer de lokale tests hierboven uit en controleer eventuele nieuwe SQL-migraties in migrations.
+3. Draai `npm run deploy`. Dit bouwt de site, past openstaande migraties toe op de externe database en publiceert de Worker, het aangepaste domein en de twee routes voor oude links.
+4. Controleer of de [site](https://mijn-tic-en-ik.mvaneijgen.nl/) en de [publieke API](https://mijn-tic-en-ik.mvaneijgen.nl/api/tics) werken. Controleer met `curl -I https://mvaneijgen.nl/mijn-tic-en-ik` of de oude URL een 301 teruggeeft.
 
-   ```sh
-   npx wrangler login
-   npx wrangler d1 create mijn-tic-en-ik --jurisdiction eu --no-update-config
-   ```
+Houd het verbruik bij in Cloudflare. Zie de tarieven voor [Workers](https://developers.cloudflare.com/workers/platform/pricing/) en [D1](https://developers.cloudflare.com/d1/platform/pricing/).
 
-3. Vervang in wrangler.jsonc alleen `replace-with-d1-id` door de teruggegeven database_id. Dit is een identificatienummer, geen toegangssleutel. Zet nooit een API-token in Git of in de frontend.
-4. Draai `npm run deploy`. Dit bouwt de site, past openstaande migraties toe op de externe database en publiceert de Worker. De instelling custom_domain laat Cloudflare DNS en HTTPS voor het subdomein regelen. Maak hiervoor geen CNAME naar GitHub Pages.
-5. Controleer of https://mijn-tic-en-ik.mvaneijgen.nl/ en /api/tics werken. Test het delen en de terugknop. Beoordeel een proefinzending en verwijder die daarna in D1.
+## Oude links
 
-## Oude links omzetten
+De Worker stuurt zowel /mijn-tic-en-ik als /mijn-tic-en-ik/* op mvaneijgen.nl door met een HTTP 301. De hoofddomeinnaam moet hiervoor via de Cloudflare-proxy blijven lopen. Bekende pagina’s en nummers van tics blijven behouden. Zoekopdrachten en URL-parameters gaan niet mee.
 
-Doe dit pas als de nieuwe site via HTTPS werkt. `npm run build:redirects` maakt in .output/redirects een aparte set doorverwijzingen voor GitHub Pages. De oude site verandert daardoor nog niet. Vervang daarna de inhoud van docs door die map, inclusief .nojekyll, en commit en push de wijziging. Laat GitHub Pages op master, map docs, staan. Test /mijn-tic-en-ik/, /mijn-tic-en-ik/alle-tics/ en /mijn-tic-en-ik/submit/. De 404-pagina herkent ook oude links naar /tic/nummer. Zoekopdrachten en URL-parameters gaan niet mee.
+GitHub Pages blijft op master, map docs, staan als terugvaloptie. De map bevat alleen doorverwijzingen. Bij wijzigingen aan scripts/redirects.js draai je `npm run build:redirects` en kopieer je de bestanden met `cp -R .output/redirects/. docs/`. Controleer het resultaat met `diff -r .output/redirects docs` voor de commit.
 
 ## Inzendingen beoordelen
 
