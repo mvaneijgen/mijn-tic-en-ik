@@ -10,7 +10,7 @@ test('quote, focus and arrow history survive repeated opening', async ({ page })
   await page.getByText('Volgende tic').click()
   await expect(quote).not.toHaveText(original)
   const next = await quote.innerText()
-  await expect(page.locator('footer')).toContainText('v1.6')
+  await expect(page.locator('footer')).toContainText('v1.7')
   for (const action of ['button', 'escape', 'history']) {
     await share(page).click()
     await expect(back(page)).toBeVisible()

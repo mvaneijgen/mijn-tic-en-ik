@@ -1,0 +1,21 @@
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://mijn-tic-en-ik.mvaneijgen.nl/#app",
+  "name": "Mijn tic & ik",
+  "url": "https://mijn-tic-en-ik.mvaneijgen.nl/",
+  "description": "Lees over de gewoontes en rituelen van anderen of deel anoniem iets wat je zelf vaak doet.",
+  "image": "https://mijn-tic-en-ik.mvaneijgen.nl/share.jpg",
+  "inLanguage": "nl",
+  "applicationCategory": "LifestyleApplication",
+  "operatingSystem": "Any",
+  "author": {
+    "@type": "Person",
+    "name": "Mitchel van Eijgen",
+    "url": "https://mvaneijgen.nl/"
+  },
+  "isPartOf": {
+    "@type": "CollectionPage",
+    "@id": "https://mvaneijgen.nl/work/"
+  }
+}

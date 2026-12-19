@@ -1,3 +1,5 @@
+import work from './work.json'
+
 const site = 'https://mijn-tic-en-ik.mvaneijgen.nl/'
 const title = 'Mijn tic & ik · Deel je gewoontes en rituelen'
 const description = 'Lees de tics en gewoontes van anderen. Herken je er eentje? Of deel zelf anoniem wat je altijd doet.'
@@ -17,6 +19,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'nl' },
       link: [{ rel: 'icon', href: '/favicon.svg' }, { rel: 'canonical', href: site }],
       title,
+      script: [{ type: 'application/ld+json', textContent: JSON.stringify(work) }],
       meta: [
         { name: 'theme-color', content: '#fbe4cb' },
         { name: 'referrer', content: 'no-referrer' },

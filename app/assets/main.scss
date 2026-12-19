@@ -218,3 +218,10 @@ nav {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.tool-guide { max-width: 70ch; font-size: 16px; line-height: 1.55; text-align: left; }
+.tool-guide summary { cursor: pointer; font-weight: 600; }
+.tool-guide p, .tool-guide h2 { margin: .75em 0 0; font-size: inherit; line-height: inherit; letter-spacing: normal; }
+.tool-guide a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+footer .tool-guide a { display: inline; }
+.tool-guide summary { scroll-margin-block-end: var(--space); }

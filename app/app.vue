@@ -30,6 +30,7 @@ function openForm() {
     </main>
     <footer>
       <div>
+        <h1 v-if="route.name === 'index'">Mijn tic &amp; ik</h1>
         <h2>Dat doe ik ook!</h2>
         <p>Tel je traptreden? Of lees je een tijdschrift van achter naar voren? Soms kom je er pas achter dat je iets deelt als iemand het vertelt.</p>
         <NuxtLink to="/over/">Over Mijn tic &amp; ik</NuxtLink>
@@ -40,6 +41,16 @@ function openForm() {
         <NuxtLink to="/contact/">Contact</NuxtLink>
         <small>Mijn tic &amp; ik · v{{ version.split('.').slice(0, 2).join('.') }}</small>
       </div>
+      <!-- work:guide -->
+      <details class="tool-guide">
+        <summary>Over Mijn tic &amp; ik</summary>
+        <p>Lees over de gewoontes en rituelen van anderen of deel anoniem iets wat je zelf vaak doet.</p>
+        <p>Open Alle tics en zoek op een woord zoals trap. Kies Dit doe ik ook! om een gewoonte terug te vinden bij Mijn tics.</p>
+        <h2>Hoe lang blijft mijn lijstje bewaard?</h2>
+        <p>Mijn tics blijft alleen tijdens dit bezoek beschikbaar. Zodra je de pagina herlaadt of sluit, verdwijnt je lijstje.</p>
+        <p><a href="https://dungeon54.mvaneijgen.nl/">The Game Shelf</a> · <a href="https://text.mvaneijgen.nl/">Text</a> · <a href="https://mvaneijgen.nl/work/#mijn-tic-en-ik">Alle projecten</a> · <a href="https://mvaneijgen.nl/">Mitchel van Eijgen</a></p>
+      </details>
+      <!-- /work:guide -->
     </footer>
     <button
       class="menu-toggle" :class="{ active: menu }" aria-controls="menu"
