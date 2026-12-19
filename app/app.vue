@@ -32,12 +32,12 @@ function openForm() {
       <div>
         <h2>Dat doe ik ook!</h2>
         <p>Tel je traptreden? Of lees je een tijdschrift van achter naar voren? Soms kom je er pas achter dat je iets deelt als iemand het vertelt.</p>
-        <NuxtLink to="/over">Over Mijn tic &amp; ik</NuxtLink>
+        <NuxtLink to="/over/">Over Mijn tic &amp; ik</NuxtLink>
       </div>
       <div>
-        <NuxtLink to="/alle-tics">Bekijk alle tics</NuxtLink>
+        <NuxtLink to="/alle-tics/">Bekijk alle tics</NuxtLink>
         <NuxtLink to="/mijn-tics">Mijn tics</NuxtLink>
-        <NuxtLink to="/contact">Contact</NuxtLink>
+        <NuxtLink to="/contact/">Contact</NuxtLink>
         <small>Mijn tic &amp; ik · v{{ version.split('.').slice(0, 2).join('.') }}</small>
       </div>
     </footer>
@@ -49,10 +49,10 @@ function openForm() {
     <nav id="menu" :class="{ active: menu }" :inert="!menu" @click="menu = false">
       <NuxtLink to="/">Start</NuxtLink>
       <button @click="openForm">Voeg een tic toe!</button>
-      <NuxtLink to="/alle-tics">Bekijk alle tics</NuxtLink>
+      <NuxtLink to="/alle-tics/">Bekijk alle tics</NuxtLink>
       <NuxtLink to="/mijn-tics">Mijn tics</NuxtLink>
-      <NuxtLink to="/over">Over</NuxtLink>
-      <NuxtLink to="/contact">Contact</NuxtLink>
+      <NuxtLink to="/over/">Over</NuxtLink>
+      <NuxtLink to="/contact/">Contact</NuxtLink>
     </nav>
     <ShareBubble ref="share" />
   </div>

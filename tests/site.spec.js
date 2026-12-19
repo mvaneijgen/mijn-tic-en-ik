@@ -10,7 +10,7 @@ test('quote, focus and arrow history survive repeated opening', async ({ page })
   await page.getByText('Volgende tic').click()
   await expect(quote).not.toHaveText(original)
   const next = await quote.innerText()
-  await expect(page.locator('footer')).toContainText('v1.5')
+  await expect(page.locator('footer')).toContainText('v1.6')
   for (const action of ['button', 'escape', 'history']) {
     await share(page).click()
     await expect(back(page)).toBeVisible()
@@ -87,4 +87,19 @@ test('interrupted animation, direct tic and browser forward', async ({ page }) =
   await expect(page.locator('dialog')).toBeHidden()
   await expect(quote).toContainText('tijdschriften')
   await expect(page).toHaveURL(/\/tic\/28$/)
+})
+
+test('share metadata is present without JavaScript and matches the final URL', async ({ request }) => {
+  const site = 'https://mijn-tic-en-ik.mvaneijgen.nl'
+  for (const path of ['/', '/alle-tics/', '/over/', '/contact/', '/tic/29']) {
+    const response = await request.get(path, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+    const head = (await response.text()).split('</head>')[0]
+    const canonical = site + (path.startsWith('/tic/') ? '/' : path)
+    expect(head).toContain(`rel="canonical" href="${canonical}"`)
+    expect(head).toContain(`property="og:url" content="${canonical}"`)
+    expect(head).toContain(`property="og:image" content="${site}/share.jpg"`)
+    expect(head).toContain('name="twitter:card" content="summary_large_image"')
+  }
+  expect(await (await request.get('/beheer/')).text()).toContain('name="robots" content="noindex, nofollow"')
 })

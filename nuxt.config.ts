@@ -45,6 +45,6 @@ export default defineNuxtConfig({
   },
   nitro: {
     devProxy: { '/api': 'http://127.0.0.1:8799/api' },
-    prerender: { routes: ['/alle-tics', '/over', '/contact', '/beheer', '/mijn-tics', '/submit'] },
+    prerender: { routes: ['/alle-tics/', '/over/', '/contact/', '/beheer', '/mijn-tics', '/submit'] },
   },
 })

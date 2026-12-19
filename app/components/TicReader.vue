@@ -42,7 +42,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <button v-if="entries.length > 1" class="next" @click="move(1)">Volgende tic</button>
       </TicQuote>
       <p v-else-if="status === 'pending'">Tics laden…</p>
-      <p v-else>Geen tic gevonden. <NuxtLink to="/alle-tics">Bekijk alle tics</NuxtLink></p>
+      <p v-else>Geen tic gevonden. <NuxtLink to="/alle-tics/">Bekijk alle tics</NuxtLink></p>
     </Transition>
   </section>
 </template>
