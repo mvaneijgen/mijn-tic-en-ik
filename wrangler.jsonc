@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mijn-tic-en-ik",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "routes": [
+    { "pattern": "mijn-tic-en-ik.mvaneijgen.nl", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./.output/public",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mijn-tic-en-ik",
+      "database_id": "replace-with-d1-id"
+    }
+  ],
+  "ratelimits": [
+    { "name": "SUBMISSIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "REACTIONS", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }
+  ]
+}

@@ -9,3 +9,11 @@ npm-debug.log
 
 # Nuxt generate
 dist
+
+.output
+.wrangler
+.env*
+.dev.vars*
+test-results
+playwright-report
+.DS_Store

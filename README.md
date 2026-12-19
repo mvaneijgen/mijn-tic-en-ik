@@ -1,24 +1,73 @@
-# mijnticenik
+# Mijn tic & ik
 
-> Nuxt.js project
+Een Nederlandstalige site om anoniem tics, gewoontes en rituelen te delen. Nuxt 4, Vue 3, GSAP 3, Sass en lokaal gehoste Work Sans. Eén Cloudflare Worker serveert de statische app en de API op hetzelfde domein. D1 bewaart de tics en tellers.
 
-## Build Setup
+## Lokaal draaien
 
-```bash
-# install dependencies
-$ yarn install # Or npm install
+Gebruik Node 24 en npm. Er is geen Cloudflare-account nodig voor de lokale database.
 
-# serve with hot reload at localhost:3000
-$ yarn run dev
-
-# build for production and launch server
-$ yarn run build
-$ yarn start
-
-# generate static project
-$ yarn run generate
+```sh
+npm ci
+npm run dev
 ```
 
-<!-- Note, some how `yarn` stopped working 7 Dec 2019 it wasn't creating a .lock file, no idea why.  -->
+Open de URL die Nuxt toont (meestal http://localhost:3000). Nuxt stuurt /api door naar Wrangler op poort 8799. De lokale D1-database staat in .wrangler en gaat niet mee naar productie. De eerste migratie bevat 46 geredigeerde voorbeelden uit de oude collectie, zonder auteurs of oude tellers. Dubbel nummer 28 verwijst naar 29.
 
-For detailed explanation on how things work, checkout the [Nuxt.js docs](https://github.com/nuxt/nuxt.js).
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npx wrangler deploy --dry-run
+```
+
+De browsertests gebruiken een aparte lokale database op poort 8896. Voor een voorbeeld van de productieversie stop je de ontwikkelserver en start je na de build `npm run preview`.
+
+## Live zetten op mijn-tic-en-ik.mvaneijgen.nl
+
+GitHub Actions test alleen. Een push zet deze versie niet live op Cloudflare. De bestaande GitHub Pages-site blijft in docs staan tot de overstap.
+
+1. Controleer in Cloudflare of je in het account van **mvaneijgen.nl** zit, of de subdomeinnaam vrij is en of de [Workers](https://developers.cloudflare.com/workers/platform/pricing/) en [D1](https://developers.cloudflare.com/d1/platform/pricing/) binnen het gratis abonnement passen.
+2. Meld je lokaal aan en maak eenmalig de database aan. Gebruik een bestaande database als je deze stap al hebt uitgevoerd.
+
+   ```sh
+   npx wrangler login
+   npx wrangler d1 create mijn-tic-en-ik --jurisdiction eu --no-update-config
+   ```
+
+3. Vervang in wrangler.jsonc alleen `replace-with-d1-id` door de teruggegeven database_id. Dit is een identificatienummer, geen toegangssleutel. Zet nooit een API-token in Git of in de frontend.
+4. Draai `npm run deploy`. Dit bouwt de site, past openstaande migraties toe op de externe database en publiceert de Worker. De instelling custom_domain laat Cloudflare DNS en HTTPS voor het subdomein regelen. Maak hiervoor geen CNAME naar GitHub Pages.
+5. Controleer of https://mijn-tic-en-ik.mvaneijgen.nl/ en /api/tics werken. Test het delen en de terugknop. Beoordeel een proefinzending en verwijder die daarna in D1.
+
+## Oude links omzetten
+
+Doe dit pas als de nieuwe site via HTTPS werkt. `npm run build:redirects` maakt in .output/redirects een aparte set doorverwijzingen voor GitHub Pages. De oude site verandert daardoor nog niet. Vervang daarna de inhoud van docs door die map, inclusief .nojekyll, en commit en push de wijziging. Laat GitHub Pages op master, map docs, staan. Test /mijn-tic-en-ik/, /mijn-tic-en-ik/alle-tics/ en /mijn-tic-en-ik/submit/. De 404-pagina herkent ook oude links naar /tic/nummer. Zoekopdrachten en URL-parameters gaan niet mee.
+
+## Inzendingen beoordelen
+
+Open de D1-console in het Cloudflare-dashboard. Lees alleen daar de wachtrij. Controleer op herkenbare details van de schrijver en anderen, ook in verhalen zonder naam. Verwijder ongepaste of herleidbare tekst. Behandel de wachtrij regelmatig en bewaar afgewezen inzendingen niet.
+
+```sql
+SELECT id, title FROM tics WHERE published = 0 ORDER BY id;
+```
+
+Vervang 123 door het gecontroleerde nummer en voer alleen de gewenste opdracht uit.
+
+```sql
+-- Goedkeuren
+UPDATE tics SET published = 1 WHERE id = 123 AND published = 0;
+
+-- Verwijderen
+DELETE FROM tics WHERE id = 123;
+```
+
+Na goedkeuring verschijnt de tic bij de volgende paginalading. De publieke API heeft geen beheerfunctie. Voor lokale controle kun je dezelfde SQL gebruiken via `npx wrangler d1 execute DB --local --command "SELECT id, title FROM tics WHERE published = 0"`.
+
+## Privacy en grenzen
+
+- Alleen tekst, volgnummer, publicatiestatus en aantal herkenningen staan in D1. De site maakt geen accounts, plaatst geen trackingcookies en houdt geen bezoekersprofielen bij. De zoekopdracht en het lijstje Mijn tics blijven in het geheugen van de pagina.
+- De API weigert veelvoorkomende contactgegevens en links. Vrije tekst kan alsnog iemand herkenbaar maken. Daarom blijft elke nieuwe inzending afgeschermd tot handmatige controle.
+- Cloudflare verwerkt technische verbindingsgegevens, waaronder IP-adressen. Workers-observability staat uit. Controleer voor publicatie ook de accountinstellingen voor logboeken, analysetools, beveiliging en bewaartermijnen. De app kan volledige anonimiteit van netwerkverkeer niet garanderen.
+- De limieten gelden per Cloudflare-locatie voor alle bezoekers samen. De teller meet klikken, geen unieke mensen. Na herladen kan iemand opnieuw reageren. Dit voorkomt dat de site bezoekers moet identificeren.
+- De site laadt de gepubliceerde collectie in één keer voor lokaal zoeken en sorteren. Houd bij groei het aantal gelezen D1-rijen in de gaten.
